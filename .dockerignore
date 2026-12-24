@@ -1,0 +1,7 @@
+**
+!Dockerfile
+!src/
+!src/**
+**/__pycache__/
+**/.pytest_cache/
+**/*.pyc

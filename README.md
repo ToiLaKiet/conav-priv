@@ -4,85 +4,82 @@ Privileged Spatial Knowledge Transfer for Collaborative Visual Navigation
 
 [Thiết kế ROS 2](docs/Visual_Teach_Repeat_ROS2_Architecture.md)
 
-## Chạy Teach với camera ROS 2 có sẵn
+## Build bằng Docker
 
-Teach core nhận ảnh qua topic nên dùng được với robot khác hoặc máy đang phát lại dữ liệu. Nếu camera đã publish ảnh màu `sensor_msgs/msg/Image` có timestamp và frame ID, chỉ cần build core và trỏ tới topic đó:
+Chạy từ thư mục gốc repo với Docker Engine và Buildx. Docker build cho Linux ARM64 trên nền Ubuntu 22.04 và ROS 2 Humble, rồi xuất các package đã cài vào `.docker-build/install/`.
+
+```bash
+docker buildx build --platform linux/arm64 --output type=local,dest=.docker-build .
+```
+
+Dùng kết quả build trên Orin chạy Ubuntu 22.04 ARM64 với ROS 2 Humble. Nếu build trên máy khác, chép nguyên thư mục `.docker-build/install/` sang vị trí tương ứng trong repo trên Orin.
+
+## Chuẩn bị runtime trên Orin
+
+Trên máy mới, cài ROS 2 Humble bản Base theo [hướng dẫn chính thức](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html). Sau đó cài dependency runtime từ `package.xml`. Máy đã cài đủ dependency có thể chuyển sang bước chạy Teach.
+
+```bash
+sudo apt install --no-remove python3-rosdep python3-pip
+source /opt/ros/humble/setup.bash
+if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+  sudo rosdep init
+fi
+rosdep update --rosdistro humble
+rosdep install --from-paths src --ignore-src --rosdistro humble -t exec -y
+```
+
+Nếu dùng adapter OAK-D của Flatbot và Orin chưa có DepthAI 3.9.0, cài bằng tài khoản sẽ chạy Teach. Khi gặp lỗi quyền truy cập camera, xem mục udev trong [hướng dẫn OAK USB](https://docs.luxonis.com/hardware/platform/deploy/usb-deployment-guide).
+
+```bash
+/usr/bin/python3 -m pip install --user 'depthai==3.9.0' 'numpy<2'
+```
+
+## Chạy Teach trên host
+
+Trong mỗi terminal dùng để chạy ROS, nạp kết quả build:
 
 ```bash
 source /opt/ros/humble/setup.bash
-rosdep install --from-paths src/vtr_{bringup,interfaces,mapping,mission} --ignore-src --rosdistro humble -y
-colcon build --symlink-install --packages-up-to vtr_bringup
-source install/setup.bash
-ros2 launch vtr_bringup teach.launch.py platform:=external namespace:=robot_03 \
-  camera_topic:=/robot_03/front_camera/image_raw capture_platform:=robot_03 \
-  camera_profile:=front_rgb
+source .docker-build/install/local_setup.bash
 ```
 
-`platform:=external` chỉ chạy Mission Manager và Map Recorder. Camera driver chạy riêng. Topic ảnh có thể ở namespace khác nếu dùng tên tuyệt đối. Với ví dụ này, gọi các service ghi tuyến ở mục bên dưới qua `/robot_03` và kiểm tra ảnh ở `/robot_03/front_camera/image_raw`.
-
-## Chạy Teach trên Flatbot
-
-Launch mặc định mở OAK-D, publish ảnh trong namespace của robot và ghi snapshot theo yêu cầu. Có thể bật lái bằng gamepad qua Flatbot agent. Khi dùng adapter OAK-D, dành riêng camera cho ROS 2 và đóng các viewer đang lấy ảnh hoặc depth từ agent.
-
-### 1. Build trên Orin
-
-Dùng Jetson Orin Nano với ROS 2 Humble, Python hệ thống và DepthAI 3.9.0 đã kiểm tra trên OAK-D. Nếu Orin chưa có Humble hoặc công cụ build, xem [hướng dẫn cài ROS 2 Humble trên Ubuntu](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html).
-
-Tại thư mục gốc của repo trên Orin, chạy:
+**Flatbot, ghi ảnh và lái bằng gamepad.** Giữ Flatbot agent chạy trên Orin để nối Pico. Dừng launch ghi ảnh cũ, kết nối gamepad với Orin rồi chạy:
 
 ```bash
-source /opt/ros/humble/setup.bash
-python3 -c 'import depthai; print(depthai.__version__)'
-rosdep install --from-paths src --ignore-src --rosdistro humble -y
-colcon build --symlink-install
-source install/setup.bash
-ros2 launch vtr_bringup teach.launch.py platform:=flatbot namespace:=robot_01
-```
-
-Lệnh launch dùng `~/.local/share/conavpriv/maps` làm kho map. Truyền `map_root:=/duong/dan/maps` nếu muốn lưu ở nơi khác. Cấu hình [Flatbot](src/vtr_platform_flatbot/config/teach.yaml) mặc định xuất RGB 640 × 360 ở 10 FPS, lấy mẫu map cách nhau 2 giây và giữ cả ảnh đầu lẫn ảnh cuối nhận được.
-
-#### Bật gamepad
-
-Kết nối gamepad với Orin và kiểm tra agent đang báo `motor.ok: true` trước khi bật lái. Bridge gọi API cục bộ của [Flatbot agent](robot/flatbot_control/agent/flatbot_agent.py). Agent giữ cổng USB CDC của Pico. Trong lượt thử, để ROS 2 là nguồn lệnh duy nhất cho agent và kê bánh lên trước khi kiểm tra hướng, nút nhả và dừng khi rút gamepad.
-
-```bash
-systemctl is-active flatbot-agent
-curl --fail --silent http://127.0.0.1:8100/status | python3 -c 'import json,sys; print(json.load(sys.stdin)["motor"])'
 ros2 run joy joy_enumerate_devices
 ros2 launch vtr_bringup teach.launch.py platform:=flatbot namespace:=robot_01 teleop:=true
 ```
 
-Dùng `joy_device_id:=...` nếu có nhiều tay cầm. Sau khi phiên Teach báo `RECORDING`, thả LB/L1 và đưa cần trái về giữa để mở khóa. Giữ LB/L1 rồi dùng cần trái để đi và rẽ. Khi nhả nút, mất tín hiệu joystick, dừng phiên Teach hoặc platform báo lỗi, đường điều khiển yêu cầu dừng. Mapping mặc định theo [ROS 2 game_controller_node](https://index.ros.org/p/joy/) và chỉnh được trong [profile Flatbot](src/vtr_platform_flatbot/config/teach.yaml).
+Dùng `joy_device_id:=...` nếu có nhiều tay cầm. Sau khi Teach báo `RECORDING`, đưa cần trái về giữa, thả rồi giữ **LB/L1** để lái. Kê bánh ở lượt đầu để kiểm tra chiều chạy và thao tác dừng.
 
-### 2. Ghi và lưu tuyến
-
-Mở terminal thứ hai trong cùng repo trên Orin:
+**Robot đã có topic ảnh ROS 2.** Dùng cùng `ROS_DOMAIN_ID` với camera. Ví dụ dưới đây giữ namespace mission là `robot_01` và đọc ảnh từ `robot_03`.
 
 ```bash
-source /opt/ros/humble/setup.bash
-source install/setup.bash
+ros2 launch vtr_bringup teach.launch.py platform:=external namespace:=robot_01 \
+  camera_topic:=/robot_03/front_camera/image_raw capture_platform:=robot_03
+```
+
+## Ghi và xuất map
+
+Mở terminal thứ hai và nạp hai file setup như trên. Với camera external, thay topic kiểm tra ảnh bằng topic đã chọn.
+
+```bash
 ros2 topic echo /robot_01/camera/image_raw --once --field header --qos-reliability best_effort
 ros2 service call /robot_01/teach/start vtr_interfaces/srv/StartTeach \
-  "{map_id: route_001, map_version: 1}"
+  '{map_id: route_001, map_version: 1}'
+ros2 topic echo /robot_01/mapping/status --once
 ```
 
-Lưu `session_id` từ response. Theo dõi `ros2 topic echo /robot_01/mapping/status`. Khi nhận `status: 1` (`RECORDING`), bắt đầu đi tuyến. Sau khi kết thúc, thay `SESSION_ID` bằng giá trị đã lưu rồi gọi:
+Khi thấy `status: 1` (`RECORDING`), bắt đầu đi tuyến. Thay `SESSION_ID` bằng giá trị được trả về để lưu map. Terminal launch báo kết quả lưu.
 
 ```bash
-ros2 service call /robot_01/teach/stop vtr_interfaces/srv/StopTeach "{session_id: SESSION_ID}"
+ros2 service call /robot_01/teach/stop vtr_interfaces/srv/StopTeach \
+  "{session_id: 'SESSION_ID'}"
 ```
 
-`accepted: true` xác nhận yêu cầu. `status: 2` (`SAVED`) xác nhận map đã lưu. `status: 3` (`FAILED`) kèm lý do lỗi. Dùng `ros2 service call /robot_01/mission/stop std_srvs/srv/Trigger "{}"` để hủy phiên đang ghi. Mỗi phiên bản map chỉ lưu một lần. Dùng phiên bản mới khi ghi lại cùng tuyến.
-
-### 3. Xuất map cho Patrol JetBot
+Map mặc định nằm tại `~/.local/share/conavpriv/maps` trên Orin. Xuất các JPEG đánh số cho Patrol JetBot:
 
 ```bash
 ros2 run vtr_mapping export_patrol_topomap \
   "$HOME/.local/share/conavpriv/maps/route_001/1" route_001_patrol
 ```
-
-Thư mục `route_001_patrol/` chứa `0.jpg`, `1.jpg`, … theo thứ tự tuyến. Chép thư mục này sang JetBot để dùng với `--topomap-dir` và chạy `--query` trên ảnh IMX219.
-
-### Tích hợp thêm platform
-
-Khi cần một lệnh launch tự mở camera của robot mới, tạo package `vtr_platform_<tên>` có `launch/teach_camera.launch.py`. Entry point nhận `namespace`, `camera_topic` và `camera_frame`, rồi publish ảnh vào topic đã chọn. Có thể thêm `config/teach.yaml` để đặt tham số camera và recorder. Sau khi build và source package đó, chọn `platform:=<tên>` trong launch Teach. Xem [adapter Flatbot](src/vtr_platform_flatbot/launch/teach_camera.launch.py) làm mẫu.

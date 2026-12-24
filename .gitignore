@@ -2,4 +2,5 @@
 /build/
 /install/
 /log/
+/.docker-build/
 __pycache__/
