@@ -1,0 +1,6 @@
+string map_id
+uint32 map_version
+---
+bool accepted
+string session_id
+string reason

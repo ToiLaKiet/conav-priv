@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>vtr_mission</name>
+  <version>0.1.0</version>
+  <description>Mission services for Visual Teach and Repeat.</description>
+  <maintainer email="maintainers@conavpriv.invalid">CoNavPriv maintainers</maintainer>
+  <license>UNLICENSED</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>vtr_interfaces</exec_depend>
+  <exec_depend>vtr_mapping</exec_depend>
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

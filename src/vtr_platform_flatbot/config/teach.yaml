@@ -1,0 +1,28 @@
+/**/camera_node:
+  ros__parameters:
+    width: 640
+    height: 360
+    fps: 10.0
+/**/map_recorder_node:
+  ros__parameters:
+    camera_profile: oak_d_rgb
+    sample_interval_s: 2.0
+    jpeg_quality: 95
+    heartbeat_timeout_s: 3.0
+    camera_timeout_s: 3.0
+/**/joy_node:
+  ros__parameters:
+    autorepeat_rate: 20.0
+    sticky_buttons: false
+/**/teach_teleop_node:
+  ros__parameters:
+    linear_axis: 1
+    angular_axis: 0
+    enable_button: 9
+    linear_scale: 0.08
+    angular_scale: 0.4
+/**/robot_driver_node:
+  ros__parameters:
+    agent_port: 8100
+    linear_limit: 0.08
+    angular_limit: 0.4

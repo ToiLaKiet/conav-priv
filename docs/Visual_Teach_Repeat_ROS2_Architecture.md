@@ -141,14 +141,19 @@ Mission Manager giữ tối đa một session đang chạy trong mỗi namespace
 | `vtr_teleop`, `vtr_control`, `vtr_safety` | Input điều khiển tay, bám waypoint, phân quyền lệnh và kiểm tra timeout |
 | `vtr_platform_flatbot`, `vtr_platform_jetbot` | Camera adapter, driver và cấu hình thiết bị riêng |
 
-Profile đặt trong `vtr_bringup/config/platforms/<platform>.yaml`. Các nhóm cấu hình tối thiểu gồm `camera`, `base_frame`, `driver`, `controller`, `limits` và `timeouts`. Launch nhận `map_root` để các node cùng mở kho snapshot cục bộ. Bringup kiểm tra adapter cần cho vai trò được chọn trước khi chạy. Launch chỉ mở các thiết bị mà vai trò đó sử dụng.
+Mỗi package platform sở hữu cấu hình thiết bị. Với Teach, `platform:=<tên>` nạp `launch/teach_camera.launch.py` và cấu hình `config/teach.yaml` nếu có từ `vtr_platform_<tên>`. Dùng `platform:=external` và `camera_topic` để kết nối camera ROS 2 đã chạy. Mission và Recorder dùng chung `map_root`. Profile Navigate dự kiến cung cấp thêm base frame, driver, controller, giới hạn và timeout.
 
-Ví dụ giao diện launch dự kiến:
+Flatbot hiện hỗ trợ `teleop:=true` qua `teach_drive.launch.py`. Bản Teach này gộp mapping gamepad và kiểm tra điều kiện điều khiển trong `teach_teleop_node`, node duy nhất publish `cmd_vel` trong launch. Flatbot driver chuyển lệnh qua HTTP loopback tới agent hiện có. Agent sở hữu Pico và gửi lệnh USB CDC. Sơ đồ topic tách `cmd_vel/teleop` và Safety là hợp đồng đích khi bổ sung Navigate.
+
+Ví dụ launch:
 
 ```bash
 ros2 launch vtr_bringup teach.launch.py platform:=flatbot namespace:=robot_01
+ros2 launch vtr_bringup teach.launch.py platform:=external namespace:=robot_03 camera_topic:=front_camera/image_raw
 ros2 launch vtr_bringup repeat.launch.py platform:=jetbot namespace:=robot_02
 ```
+
+`repeat.launch.py` là giao diện dự kiến. Xem [hướng dẫn chạy Teach](../README.md) để build và ghi tuyến.
 
 ## 7. Thứ tự triển khai và tiêu chí đạt
 

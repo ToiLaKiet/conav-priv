@@ -1,0 +1,17 @@
+[Unit]
+Description=flatbot fleet agent (native, Jetson Orin Nano custom JetBot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jetson
+Restart=always
+RestartSec=3
+# Motors/pack telemetry come from the RP2040 Pico over USB CDC. The agent
+# auto-discovers it via /dev/serial/by-id (stable across ttyACMx renumbering);
+# PICO_DEV is only an override if that ever fails.
+ExecStart=/usr/bin/python3 /opt/flatbot_agent.py
+
+[Install]
+WantedBy=multi-user.target
