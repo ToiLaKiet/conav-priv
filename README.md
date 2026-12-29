@@ -37,6 +37,27 @@ Với OAK-D trên Flatbot, cài DepthAI bằng tài khoản chạy Teach. Nếu 
 
 </details>
 
+## Đọc cảm biến Flatbot
+
+Trên Orin, giữ Flatbot agent chạy, nạp ROS 2 và bản build mới rồi khởi động bốn node cảm biến. Launch này chạy độc lập với Teach và có thể chạy song song với Teach.
+
+```bash
+ros2 launch vtr_platform_flatbot sensors.launch.py namespace:=robot_01
+```
+
+| Node | Topic dưới `/robot_01` | Kiểu dữ liệu |
+|---|---|---|
+| `imu_node` | `imu/data` | `sensor_msgs/msg/Imu` |
+| `wheel_encoders_node` | `joint_states` | `sensor_msgs/msg/JointState` |
+| `battery_node` | `battery_state` | `sensor_msgs/msg/BatteryState` |
+| `lidar_node` | `scan` | `sensor_msgs/msg/LaserScan` |
+
+Chạy riêng một node bằng `ros2 run vtr_platform_flatbot lidar_node --ros-args -r __ns:=/robot_01`. Xem dữ liệu bằng `ros2 topic echo /robot_01/scan --qos-reliability best_effort`.
+
+IMU phát yaw tương đối và vận tốc góc trục Z. Encoder phát góc và tốc độ của hai bánh theo thông số firmware, `2024` xung/vòng và bán kính `0.0325` m. Hai mặc định có thể chỉnh bằng `counts_per_rev` và `wheel_radius_m`. Mức pin `percentage` nằm trong khoảng `0–1`.
+
+Các node gắn timestamp lúc nhận dữ liệu từ agent. LiDAR dùng 360 ô gần nhất từ agent với góc 0 mặc định là ô 0 của cảm biến. Khi lắp cảm biến lệch hướng, chỉnh `forward_bin_deg` và `clockwise` của `lidar_node`. Có thể đặt `frame_id` của IMU và LiDAR để khớp với TF của robot.
+
 ## Khởi động Teach
 
 Trên Orin, nạp môi trường từ thư mục gốc repo trong mỗi terminal chạy ROS.
