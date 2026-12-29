@@ -69,6 +69,7 @@ class Localizer(Node):
         return self.get_clock().now().nanoseconds
 
     def on_mission(self, message):
+        """Track a fresh REPEAT heartbeat and switch maps when the session changes."""
         stamp = stamp_ns(message.header)
         if stamp <= self.mission_stamp or not 0 <= self.now_ns() - stamp < self.mission_timeout_ns:
             return
@@ -82,6 +83,7 @@ class Localizer(Node):
             self.activate(session, stamp)
 
     def activate(self, session, stamp):
+        """Load the session's Teach snapshot and initialize its route filter."""
         self.session = session
         self.started_ns = stamp
         self.last_header = None
@@ -113,10 +115,20 @@ class Localizer(Node):
             self.route_filter = None
 
     def observation_distances(self, image):
-        """Return L2 embedding distances in self.reference_images order, or None."""
+        """Compute an L2 embedding distance from the camera image to each map image.
+
+        Return distances in self.reference_images order, which matches node ID
+        order. Return None while the place recognition method is unavailable.
+        """
         pass
 
     def on_image(self, message):
+        """Localize a fresh camera frame and publish the estimate and belief.
+
+        Pass the observation distances to the Bayesian filter. Publish the
+        most probable node as the current location when its confidence meets
+        the threshold. Preserve the camera frame's header in both topics.
+        """
         if self.route_filter is None:
             return
         stamp = stamp_ns(message.header)
@@ -148,6 +160,7 @@ class Localizer(Node):
             self.publish(LocalizationEstimate.LOST, confidence=confidence, probabilities=probabilities.tolist())
 
     def check_timeout(self):
+        """Return whether missing or stale inputs prevent a valid estimate."""
         if self.session is None:
             return True
         now = self.now_ns()
@@ -175,6 +188,7 @@ class Localizer(Node):
         self.publish(LocalizationEstimate.LOST)
 
     def publish(self, status, node_id=-1, confidence=0.0, probabilities=None):
+        """Publish the estimate and belief for the current session and frame."""
         session_id, map_id, map_version = self.session
         identity = {
             "header": self.last_header if self.last_header is not None else Header(),

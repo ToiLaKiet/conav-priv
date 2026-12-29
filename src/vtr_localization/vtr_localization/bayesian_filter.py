@@ -7,9 +7,19 @@ DEFAULT_DELTA = 5.0
 
 
 class BayesianRouteFilter:
-    """Filter over ordered map nodes with PlaceNav distance calibration."""
+    """Discrete Bayesian filter over ordered map nodes, adapted from PlaceNav.
+
+    Motion and measurement models follow equations (1) and (2) in
+    "PlaceNav: Topological Navigation through Place Recognition."
+    https://arxiv.org/abs/2309.17260
+    """
 
     def __init__(self, node_count, w_l=DEFAULT_W_L, w_u=DEFAULT_W_U, delta=DEFAULT_DELTA):
+        """Initialize a uniform belief over the nodes of one route.
+
+        w_l and w_u are inclusive offsets for the motion model. delta sets
+        the desired likelihood ratio between the near and far distance quantiles.
+        """
         if node_count < 1:
             raise ValueError("A route filter needs at least one map node.")
         if not w_l <= 0 <= w_u:
@@ -28,13 +38,17 @@ class BayesianRouteFilter:
         self.reset()
 
     def reset(self):
-        """Reset belief while keeping the session's measurement calibration."""
+        """Restore a uniform belief and keep the session's calibrated lambda1."""
         self.probabilities = self.uniform.copy()
         self.has_observation = False
 
     def predict(self):
-        # Each source node shares its mass equally across reachable nodes.
-        # Clip each window to the route before dividing, so no mass is lost.
+        """Project the previous posterior through the PlaceNav motion model.
+
+        Each source node divides its probability equally among the nodes in
+        its transition window. Clip the window at route boundaries before
+        dividing. Return the predicted prior in node order.
+        """
         mass_per_destination = self.probabilities / self.transition_counts
         prior = np.zeros_like(self.probabilities)
         node_count = len(prior)
@@ -47,11 +61,27 @@ class BayesianRouteFilter:
         return prior
 
     def update(self, likelihoods):
+        """Fuse one observation likelihood per node with the predicted prior.
+
+        The first observation uses the uniform prior. Later observations
+        follow a prediction step. Return the normalized posterior in node
+        order, or None if no reachable node has a positive likelihood.
+        """
         likelihoods = self.measurement_vector(likelihoods, "likelihood")
         prior = self.predict() if self.has_observation else self.probabilities
         return self.update_belief(prior, likelihoods)
 
     def update_distances(self, distances):
+        """Apply the PlaceNav prediction and measurement steps to distances.
+
+        distances contains one L2 embedding distance per reference node.
+        The first informative observation calibrates lambda1 and initializes
+        the posterior. Subsequent updates predict the prior and weight it
+        by exp(-lambda1 * distance) for each reachable node.
+
+        Return the posterior in node order, or None while the distances
+        are too uniform to calibrate lambda1.
+        """
         distances = self.measurement_vector(distances, "embedding distance")
         if self.lambda1 is None:
             # Following Xu et al., calibrate lambda1 once per navigation session
@@ -74,6 +104,7 @@ class BayesianRouteFilter:
         return self.update_belief(prior, likelihoods)
 
     def measurement_vector(self, values, name):
+        """Convert and validate a vector with one finite value per node."""
         values = np.asarray(values, dtype=float)
         if (
             values.shape != self.probabilities.shape
@@ -84,6 +115,7 @@ class BayesianRouteFilter:
         return values
 
     def update_belief(self, prior, likelihoods):
+        """Apply the measurement update and store the normalized posterior."""
         reachable_likelihoods = np.where(prior > 0.0, likelihoods, 0.0)
         peak = reachable_likelihoods.max()
         if peak == 0.0:
