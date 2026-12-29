@@ -9,6 +9,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MissionState.msg"
   "msg/MappingStatus.msg"
   "msg/PlatformStatus.msg"
+  "msg/LocalizationEstimate.msg"
+  "msg/LocalizationBelief.msg"
   "srv/StartTeach.srv"
   "srv/StopTeach.srv"
   DEPENDENCIES std_msgs

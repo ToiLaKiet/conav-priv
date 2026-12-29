@@ -4,7 +4,12 @@ Privileged Spatial Knowledge Transfer for Collaborative Visual Navigation
 
 Ghi tuyến trên Orin bằng Teach và xuất map ảnh cho Patrol JetBot. [Thiết kế ROS 2](docs/Visual_Teach_Repeat_ROS2_Architecture.md)
 
-## Build và chuẩn bị Orin
+## Pha Teach
+
+### 1. Nạp môi trường
+
+<details>
+<summary>Build và chuẩn bị Orin lần đầu</summary>
 
 Từ thư mục gốc repo, dùng Docker Buildx để build cho Linux ARM64.
 
@@ -14,8 +19,7 @@ docker buildx build --platform linux/arm64 --output type=local,dest=.docker-buil
 
 Nếu build trên máy khác, chép `.docker-build/install/` vào cùng vị trí trong repo trên Orin (Ubuntu 22.04 ARM64).
 
-<details>
-<summary>Cài runtime trên Orin mới</summary>
+**Cài runtime trên Orin mới**
 
 [Cài ROS 2 Humble Base](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html), rồi chạy từ thư mục gốc repo.
 
@@ -37,7 +41,95 @@ Với OAK-D trên Flatbot, cài DepthAI bằng tài khoản chạy Teach. Nếu 
 
 </details>
 
-## Đọc cảm biến Flatbot
+Trên Orin, chạy từ thư mục gốc repo trong mỗi terminal dùng ROS 2. Nếu chưa có bản build, mở phần chuẩn bị ngay bên dưới.
+
+```bash
+source /opt/ros/humble/setup.bash
+source .docker-build/install/local_setup.bash
+```
+### 2. Khởi động Teach và Joy
+
+Giữ Flatbot agent chạy để kết nối Pico và dừng launch ghi ảnh cũ trước khi chạy Teach.
+
+Trong **terminal 1**, khởi động Teach cùng camera OAK-D và chọn nguồn Joy là bàn phím.
+
+```bash
+ros2 launch vtr_bringup teach.launch.py platform:=flatbot \
+  namespace:=robot_01 teleop:=true joy_source:=keyboard
+```
+
+Trong **terminal 2**, chạy node bàn phím với cùng namespace. Giữ terminal này mở để nhập phím khi phiên bắt đầu ghi.
+
+```bash
+ros2 run vtr_platform_flatbot keyboard_joy_node --ros-args -r __ns:=/robot_01
+```
+
+<details>
+<summary>Dùng gamepad hoặc nguồn camera ROS 2 có sẵn</summary>
+
+**Gamepad.** Cắm gamepad và khởi động Teach với nguồn Joy mặc định. Nếu có nhiều tay cầm, chọn bằng `joy_device_id`.
+
+```bash
+ros2 run joy joy_enumerate_devices
+ros2 launch vtr_bringup teach.launch.py platform:=flatbot \
+  namespace:=robot_01 teleop:=true
+```
+
+Khi phiên đang ghi, đưa cần trái về giữa, thả **LB/L1** rồi giữ lại để lái.
+
+**Camera ROS 2 có sẵn.** Đặt `ROS_DOMAIN_ID` trùng với camera rồi thay `camera_topic` và `capture_platform` theo nguồn ảnh.
+
+```bash
+ros2 launch vtr_bringup teach.launch.py platform:=external namespace:=robot_01 \
+  camera_topic:=/robot_03/front_camera/image_raw capture_platform:=robot_03
+```
+
+</details>
+
+### 3. Ghi tuyến
+
+Trong **terminal 3**, bắt đầu phiên Teach. Đổi `map_id` hoặc `map_version` nếu cặp giá trị này đã được dùng cho một snapshot đã lưu.
+
+```bash
+ros2 service call /robot_01/teach/start vtr_interfaces/srv/StartTeach \
+  '{map_id: route_001, map_version: 1}'
+ros2 topic echo /robot_01/mapping/status --once
+```
+
+Giữ lại `session_id` từ phản hồi `teach/start`. Khi thấy `status: 1` (`RECORDING`), quay lại terminal bàn phím và dùng **w/s** để tiến/lùi, **a/d** để quay trái/phải, **Space** để dừng. **Ctrl+C** thoát node bàn phím. Lần đầu dùng Flatbot, kê bánh để kiểm tra chiều quay và cách dừng.
+
+Node gửi trạng thái trung tính sau khoảng 0,2 giây không nhận phím điều hướng. Khi giữ phím, xe có thể ngắt một nhịp trước khi terminal bắt đầu lặp phím.
+
+<details>
+<summary>Kiểm tra camera nếu chưa vào RECORDING</summary>
+
+```bash
+timeout 5s ros2 topic echo /robot_01/camera/image_raw --once \
+  --field header --qos-reliability best_effort
+```
+
+Với camera ngoài, thay topic bằng giá trị đã đặt trong `camera_topic`.
+
+</details>
+
+### 4. Lưu và xuất map
+
+Khi đi hết tuyến, gọi `teach/stop` với `session_id` của phiên vừa ghi.
+
+```bash
+ros2 service call /robot_01/teach/stop vtr_interfaces/srv/StopTeach \
+  "{session_id: 'your_session_id'}"
+```
+
+Chờ terminal launch báo đã lưu. Với ví dụ trên, ảnh JPEG nằm trong `~/.local/share/conavpriv/maps/route_001/1/images/`. Để xuất ảnh đánh số cho Patrol JetBot, chạy:
+
+```bash
+ros2 run vtr_mapping export_patrol_topomap \
+  "$HOME/.local/share/conavpriv/maps/route_001/1" route_001_patrol
+```
+
+<details>
+<summary>Bảng node và topic cảm biến Flatbot</summary>
 
 | Cảm biến | Node hoặc nguồn | Topic ROS 2 hoặc endpoint HTTP | Kiểu dữ liệu |
 |---|---|---|---|
@@ -50,71 +142,10 @@ Với OAK-D trên Flatbot, cài DepthAI bằng tài khoản chạy Teach. Nếu 
 | Pin | `battery_node` | `/robot_01/battery_state` | `sensor_msgs/msg/BatteryState` |
 | LiDAR | `lidar_node` | `/robot_01/scan` | `sensor_msgs/msg/LaserScan` |
 
-## Khởi động Teach
+</details>
 
-Trên Orin, nạp môi trường từ thư mục gốc repo trong mỗi terminal chạy ROS.
+## Pha Navigate
 
-```bash
-source /opt/ros/humble/setup.bash
-source .docker-build/install/local_setup.bash
-```
+Pha Navigate chưa có luồng hoàn chỉnh để chạy robot.
 
-Với Flatbot, giữ agent chạy để kết nối Pico và dừng launch ghi ảnh cũ trước khi chạy Teach.
-
-**Flatbot + bàn phím.** Ở terminal thứ nhất, chọn nguồn `keyboard` để Teach nhận Joy từ node bàn phím.
-
-```bash
-ros2 launch vtr_bringup teach.launch.py platform:=flatbot \
-  namespace:=robot_01 teleop:=true joy_source:=keyboard
-```
-
-Ở terminal tương tác riêng đã nạp môi trường ROS, chạy node với cùng namespace.
-
-```bash
-ros2 run vtr_platform_flatbot keyboard_joy_node --ros-args -r __ns:=/robot_01
-```
-
-Khi phiên Teach báo `RECORDING`, dùng **w/s** để tiến/lùi, **a/d** để quay trái/phải, **Space** để dừng và **Ctrl+C** để thoát. Node gửi trạng thái trung tính sau khoảng 0,2 giây không có phím điều hướng. Giữ phím có thể ngắt một nhịp trước khi terminal bắt đầu lặp phím.
-
-**Flatbot + gamepad.** Cắm gamepad và dùng chế độ mặc định. Nếu có nhiều tay cầm, chọn bằng `joy_device_id`.
-
-```bash
-ros2 run joy joy_enumerate_devices
-ros2 launch vtr_bringup teach.launch.py platform:=flatbot \
-  namespace:=robot_01 teleop:=true
-```
-
-**Camera ROS 2 có sẵn.** Đặt `ROS_DOMAIN_ID` trùng với camera rồi thay `camera_topic` và `capture_platform` theo nguồn ảnh.
-
-```bash
-ros2 launch vtr_bringup teach.launch.py platform:=external namespace:=robot_01 \
-  camera_topic:=/robot_03/front_camera/image_raw capture_platform:=robot_03
-```
-
-## Ghi và xuất map
-
-Nạp môi trường trong một terminal khác. Với camera ngoài, thay topic ở lệnh kiểm tra ảnh.
-
-```bash
-ros2 topic echo /robot_01/camera/image_raw --once \
-  --field header --qos-reliability best_effort
-ros2 service call /robot_01/teach/start vtr_interfaces/srv/StartTeach \
-  '{map_id: route_001, map_version: 1}'
-ros2 topic echo /robot_01/mapping/status --once
-```
-
-Chờ `status: 1` (`RECORDING`) rồi đi tuyến. Lần đầu dùng Flatbot, kê bánh để kiểm tra chiều chạy và cách dừng. Với gamepad, đưa cần trái về giữa, thả **LB/L1** rồi giữ lại để lái.
-
-Đi hết tuyến, dùng `session_id` từ lệnh start để lưu map.
-
-```bash
-ros2 service call /robot_01/teach/stop vtr_interfaces/srv/StopTeach \
-  "{session_id: 'your_session_id'}"
-```
-
-Khi terminal launch báo đã lưu, xuất map thành các JPEG đánh số cho Patrol JetBot.
-
-```bash
-ros2 run vtr_mapping export_patrol_topomap \
-  "$HOME/.local/share/conavpriv/maps/route_001/1" route_001_patrol
-```
+`localizer_node` đọc snapshot Teach và khai báo hai topic `localization/estimate` và `localization/belief`. Hàm `observation_likelihoods()` để `pass` cho phương pháp định vị sau này. Khi được triển khai, hàm trả một likelihood cho mỗi ảnh tham chiếu theo thứ tự `node_id` để Bayesian filter cập nhật belief. Trong lúc chờ phương pháp định vị, node báo `INITIALIZING` khi nhận ảnh và gửi belief rỗng.

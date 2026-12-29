@@ -159,6 +159,8 @@ ros2 launch vtr_bringup repeat.launch.py platform:=jetbot namespace:=robot_02
 
 `repeat.launch.py` là giao diện dự kiến. Xem [hướng dẫn chạy Teach](../README.md) để build và ghi tuyến.
 
+`localization.launch.py` khởi động khung Localizer với snapshot Teach theo `map_id` và `map_version`. Nếu để trống `map_id`, node chờ `mission/state` ở mode `REPEAT`. Bayesian filter chạy khi `observation_likelihoods()` cung cấp một likelihood cho mỗi node của snapshot. Khi hàm còn để `pass`, dữ liệu belief rỗng và ảnh mới chỉ đưa estimate về `INITIALIZING`.
+
 ## 7. Thứ tự triển khai và tiêu chí đạt
 
 | Mốc | Làm gì | Đạt khi |

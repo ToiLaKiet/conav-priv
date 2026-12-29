@@ -11,6 +11,7 @@
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>vtr_mission</exec_depend>
   <exec_depend>vtr_mapping</exec_depend>
+  <exec_depend>vtr_localization</exec_depend>
   <export>
     <build_type>ament_cmake</build_type>
   </export>
