@@ -85,7 +85,7 @@ HOLD_SIGN  = 1.0           # flatbot's MPU yaw is mirrored vs the twist conventi
 # Set so that a POSITIVE velocity command drives the robot FORWARD and
 # produces POSITIVE measured odometry on BOTH wheels. Verify live and flip if needed.
 LEFT_MOTOR_INVERT  = False
-RIGHT_MOTOR_INVERT = True
+RIGHT_MOTOR_INVERT = False
 LEFT_ENC_SIGN      = +1
 RIGHT_ENC_SIGN     = +1     # flatbot: both wheels drive fwd; right enc counts + for fwd (was -1 on the bench rig)
 
