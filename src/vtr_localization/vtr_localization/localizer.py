@@ -13,7 +13,7 @@ from std_msgs.msg import Header
 from vtr_interfaces.msg import LocalizationBelief, LocalizationEstimate, MissionState
 from vtr_mapping.snapshot import snapshot_path, validate_snapshot
 
-from vtr_localization.bayesian_filter import BayesianRouteFilter
+from vtr_localization.bayesian_filter import DEFAULT_DELTA, DEFAULT_W_L, DEFAULT_W_U, BayesianRouteFilter
 
 
 def stamp_ns(header):
@@ -26,7 +26,10 @@ class Localizer(Node):
         self.map_root = self.declare_parameter("map_root", "~/.local/share/conavpriv/maps").value
         map_id = self.declare_parameter("map_id", "").value
         map_version = self.declare_parameter("map_version", 1).value
-        self.min_confidence = self.declare_parameter("min_confidence", 0.6).value
+        self.min_confidence = self.declare_parameter("min_confidence", 0.2).value
+        self.motion_w_l = self.declare_parameter("motion_w_l", DEFAULT_W_L).value
+        self.motion_w_u = self.declare_parameter("motion_w_u", DEFAULT_W_U).value
+        self.measurement_delta = self.declare_parameter("measurement_delta", DEFAULT_DELTA).value
         self.interval_ns = self.duration_parameter("observation_interval_s", 0.25)
         self.camera_timeout_ns = self.duration_parameter("camera_timeout_s", 1.5)
         self.mission_timeout_ns = self.duration_parameter("mission_timeout_s", 1.5)
@@ -86,13 +89,16 @@ class Localizer(Node):
         _, map_id, map_version = session
         try:
             path = snapshot_path(self.map_root, map_id, map_version)
-            self.reference_images = validate_snapshot(path, (map_id, map_version))
+            images = validate_snapshot(path, (map_id, map_version))
+            self.route_filter = BayesianRouteFilter(
+                len(images), self.motion_w_l, self.motion_w_u, delta=self.measurement_delta,
+            )
         except (OSError, ValueError, cv2.error, yaml.YAMLError) as exc:
             self.route_filter = None
             self.get_logger().error(f"Could not load map {map_id}/{map_version}: {exc}")
             self.publish(LocalizationEstimate.LOST)
             return
-        self.route_filter = BayesianRouteFilter(len(self.reference_images))
+        self.reference_images = images
         self.map_loaded_ns = self.now_ns()
         self.get_logger().info(
             f"Loaded map {map_id}/{map_version} with {len(self.reference_images)} reference images."
@@ -106,8 +112,8 @@ class Localizer(Node):
             self.reference_images = []
             self.route_filter = None
 
-    def observation_likelihoods(self, image):
-        """Return one likelihood per entry in self.reference_images, or None."""
+    def observation_distances(self, image):
+        """Return L2 embedding distances in self.reference_images order, or None."""
         pass
 
     def on_image(self, message):
@@ -119,20 +125,20 @@ class Localizer(Node):
         if self.last_header is not None and stamp - stamp_ns(self.last_header) < self.interval_ns:
             return
         self.last_header = message.header
-        likelihoods = self.observation_likelihoods(message)
+        distances = self.observation_distances(message)
         if self.check_timeout():
             return
-        if likelihoods is None:
+        if distances is None:
             self.publish(LocalizationEstimate.INITIALIZING)
             return
         try:
-            probabilities = self.route_filter.update(likelihoods)
+            probabilities = self.route_filter.update_distances(distances)
         except (TypeError, ValueError) as exc:
-            self.get_logger().warning(f"Invalid observation likelihoods: {exc}", throttle_duration_sec=5.0)
+            self.get_logger().warning(f"Invalid observation distances: {exc}", throttle_duration_sec=5.0)
             self.mark_lost()
             return
         if probabilities is None:
-            self.mark_lost()
+            self.publish(LocalizationEstimate.INITIALIZING)
             return
         node_id = int(probabilities.argmax())
         confidence = float(probabilities[node_id])

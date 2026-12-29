@@ -159,7 +159,11 @@ ros2 launch vtr_bringup repeat.launch.py platform:=jetbot namespace:=robot_02
 
 `repeat.launch.py` là giao diện dự kiến. Xem [hướng dẫn chạy Teach](../README.md) để build và ghi tuyến.
 
-`localization.launch.py` khởi động khung Localizer với snapshot Teach theo `map_id` và `map_version`. Nếu để trống `map_id`, node chờ `mission/state` ở mode `REPEAT`. Bayesian filter chạy khi `observation_likelihoods()` cung cấp một likelihood cho mỗi node của snapshot. Khi hàm còn để `pass`, dữ liệu belief rỗng và ảnh mới chỉ đưa estimate về `INITIALIZING`.
+`localization.launch.py` khởi động khung Localizer với snapshot Teach theo `map_id` và `map_version`. Nếu để trống `map_id`, node chờ `mission/state` ở mode `REPEAT`. Bayesian filter chạy khi `observation_distances()` cung cấp một khoảng cách L2 embedding cho mỗi node của snapshot. Khi hàm còn để `pass`, dữ liệu belief rỗng và ảnh mới chỉ đưa estimate về `INITIALIZING`.
+
+Bước dự đoán dùng cửa sổ của PlaceNav. Từ node `j`, xác suất được chia đều cho các node hợp lệ từ `j + motion_w_l` đến `j + motion_w_u`. Mặc định là lùi tối đa 1 node và tiến tối đa 2 node mỗi lần cập nhật. [PlaceNav, phương trình 1](https://arxiv.org/html/2309.17260v4#S3.SS3)
+
+Bước đo lường dùng `exp(-λ₁ × dᵢ)` với khoảng cách embedding `dᵢ`. Filter tính `λ₁ = log(measurement_delta) / (q97.5 - q2.5)` từ quan sát đầu tiên có đủ độ phân tán, với `measurement_delta` mặc định là `5.0`. Quan sát đó cũng khởi tạo belief trên toàn tuyến. Các quan sát tiếp theo giữ nguyên λ₁ trong cùng phiên, rồi nhân likelihood với belief dự đoán và chuẩn hóa. [PlaceNav, phương trình 2](https://arxiv.org/html/2309.17260v4#S3.SS3)
 
 ## 7. Thứ tự triển khai và tiêu chí đạt
 

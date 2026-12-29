@@ -148,4 +148,4 @@ ros2 run vtr_mapping export_patrol_topomap \
 
 Pha Navigate chưa có luồng hoàn chỉnh để chạy robot.
 
-`localizer_node` đọc snapshot Teach và khai báo hai topic `localization/estimate` và `localization/belief`. Hàm `observation_likelihoods()` để `pass` cho phương pháp định vị sau này. Khi được triển khai, hàm trả một likelihood cho mỗi ảnh tham chiếu theo thứ tự `node_id` để Bayesian filter cập nhật belief. Trong lúc chờ phương pháp định vị, node báo `INITIALIZING` khi nhận ảnh và gửi belief rỗng.
+`localizer_node` đọc snapshot Teach và khai báo hai topic `localization/estimate` và `localization/belief`. Hàm `observation_distances()` để `pass` cho phương pháp định vị sau này. Khi được triển khai, hàm trả một khoảng cách L2 embedding cho mỗi ảnh tham chiếu theo thứ tự `node_id`. Bayesian filter hiệu chỉnh λ₁ từ quan sát đầu tiên có đủ độ phân tán rồi đổi khoảng cách thành likelihood. Trong lúc chờ phương pháp định vị, node báo `INITIALIZING` khi nhận ảnh và gửi belief rỗng.
