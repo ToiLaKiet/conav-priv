@@ -25,6 +25,7 @@ setup(
         "console_scripts": [
             "oak_camera_node = vtr_platform_flatbot.oak_camera:main",
             "agent_driver_node = vtr_platform_flatbot.agent_driver:main",
+            "keyboard_joy_node = vtr_platform_flatbot.keyboard_joy:main",
         ],
     },
 )

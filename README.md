@@ -46,7 +46,24 @@ source /opt/ros/humble/setup.bash
 source .docker-build/install/local_setup.bash
 ```
 
-**Flatbot + gamepad.** Giữ Flatbot agent chạy để kết nối Pico, dừng launch ghi ảnh cũ rồi cắm gamepad. Nếu có nhiều tay cầm, chọn bằng `joy_device_id`.
+Với Flatbot, giữ agent chạy để kết nối Pico và dừng launch ghi ảnh cũ trước khi chạy Teach.
+
+**Flatbot + bàn phím.** Ở terminal thứ nhất, chọn nguồn `keyboard` để Teach nhận Joy từ node bàn phím.
+
+```bash
+ros2 launch vtr_bringup teach.launch.py platform:=flatbot \
+  namespace:=robot_01 teleop:=true joy_source:=keyboard
+```
+
+Ở terminal tương tác riêng đã nạp môi trường ROS, chạy node với cùng namespace.
+
+```bash
+ros2 run vtr_platform_flatbot keyboard_joy_node --ros-args -r __ns:=/robot_01
+```
+
+Khi phiên Teach báo `RECORDING`, dùng **w/s** để tiến/lùi, **a/d** để quay trái/phải, **Space** để dừng và **Ctrl+C** để thoát. Node gửi trạng thái trung tính sau khoảng 0,2 giây không có phím điều hướng. Giữ phím có thể ngắt một nhịp trước khi terminal bắt đầu lặp phím.
+
+**Flatbot + gamepad.** Cắm gamepad và dùng chế độ mặc định. Nếu có nhiều tay cầm, chọn bằng `joy_device_id`.
 
 ```bash
 ros2 run joy joy_enumerate_devices
@@ -63,7 +80,7 @@ ros2 launch vtr_bringup teach.launch.py platform:=external namespace:=robot_01 \
 
 ## Ghi và xuất map
 
-Nạp môi trường trong terminal thứ hai. Với camera ngoài, thay topic ở lệnh kiểm tra ảnh.
+Nạp môi trường trong một terminal khác. Với camera ngoài, thay topic ở lệnh kiểm tra ảnh.
 
 ```bash
 ros2 topic echo /robot_01/camera/image_raw --once \
@@ -73,7 +90,7 @@ ros2 service call /robot_01/teach/start vtr_interfaces/srv/StartTeach \
 ros2 topic echo /robot_01/mapping/status --once
 ```
 
-Chờ `status: 1` (`RECORDING`) rồi đi tuyến. Lần đầu dùng Flatbot, kê bánh để kiểm tra chiều chạy và cách dừng. Đưa cần trái về giữa, thả **LB/L1** rồi giữ lại để lái.
+Chờ `status: 1` (`RECORDING`) rồi đi tuyến. Lần đầu dùng Flatbot, kê bánh để kiểm tra chiều chạy và cách dừng. Với gamepad, đưa cần trái về giữa, thả **LB/L1** rồi giữ lại để lái.
 
 Đi hết tuyến, dùng `session_id` từ lệnh start để lưu map.
 

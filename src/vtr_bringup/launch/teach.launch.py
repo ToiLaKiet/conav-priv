@@ -58,6 +58,7 @@ def create_teach_nodes(context):
                 launch_arguments={
                     "namespace": namespace,
                     "joy_device_id": LaunchConfiguration("joy_device_id"),
+                    "joy_source": LaunchConfiguration("joy_source"),
                 }.items(),
             ))
 
@@ -94,6 +95,7 @@ def generate_launch_description():
         DeclareLaunchArgument("camera_profile", default_value=""),
         DeclareLaunchArgument("teleop", default_value="false", choices=["true", "false"]),
         DeclareLaunchArgument("joy_device_id", default_value="0"),
+        DeclareLaunchArgument("joy_source", default_value="gamepad", choices=["gamepad", "keyboard"]),
         DeclareLaunchArgument(
             "map_root", default_value=str(Path.home() / ".local/share/conavpriv/maps")
         ),
