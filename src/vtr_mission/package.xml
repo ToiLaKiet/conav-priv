@@ -5,7 +5,7 @@
   <description>Mission services for Visual Teach and Repeat.</description>
   <maintainer email="maintainers@conavpriv.invalid">CoNavPriv maintainers</maintainer>
   <license>UNLICENSED</license>
-  <buildtool_depend>ament_python</buildtool_depend>
+  <buildtool_depend>python3-setuptools</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_srvs</exec_depend>
   <exec_depend>vtr_interfaces</exec_depend>
