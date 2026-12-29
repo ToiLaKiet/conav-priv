@@ -39,26 +39,16 @@ Với OAK-D trên Flatbot, cài DepthAI bằng tài khoản chạy Teach. Nếu 
 
 ## Đọc cảm biến Flatbot
 
-Xem [sơ đồ node và topic ROS 2 của Flatbot](docs/flatbot-ros2-nodes.html) để lần theo dữ liệu từ phần cứng đến các topic và xem luồng Teach.
-
-Trên Orin, giữ Flatbot agent chạy, nạp ROS 2 và bản build mới rồi khởi động bốn node cảm biến. Launch này chạy độc lập với Teach và có thể chạy song song với Teach.
-
-```bash
-ros2 launch vtr_platform_flatbot sensors.launch.py namespace:=robot_01
-```
-
-| Node | Topic dưới `/robot_01` | Kiểu dữ liệu |
-|---|---|---|
-| `imu_node` | `imu/data` | `sensor_msgs/msg/Imu` |
-| `wheel_encoders_node` | `joint_states` | `sensor_msgs/msg/JointState` |
-| `battery_node` | `battery_state` | `sensor_msgs/msg/BatteryState` |
-| `lidar_node` | `scan` | `sensor_msgs/msg/LaserScan` |
-
-Chạy riêng một node bằng `ros2 run vtr_platform_flatbot lidar_node --ros-args -r __ns:=/robot_01`. Xem dữ liệu bằng `ros2 topic echo /robot_01/scan --qos-reliability best_effort`.
-
-IMU phát yaw tương đối và vận tốc góc trục Z. Encoder phát góc và tốc độ của hai bánh theo thông số firmware, `2024` xung/vòng và bán kính `0.0325` m. Hai mặc định có thể chỉnh bằng `counts_per_rev` và `wheel_radius_m`. Mức pin `percentage` nằm trong khoảng `0–1`.
-
-Các node gắn timestamp lúc nhận dữ liệu từ agent. LiDAR dùng 360 ô gần nhất từ agent với góc 0 mặc định là ô 0 của cảm biến. Khi lắp cảm biến lệch hướng, chỉnh `forward_bin_deg` và `clockwise` của `lidar_node`. Có thể đặt `frame_id` của IMU và LiDAR để khớp với TF của robot.
+| Cảm biến | Node hoặc nguồn | Topic ROS 2 hoặc endpoint HTTP | Kiểu dữ liệu |
+|---|---|---|---|
+| OAK-D RGB | `camera_node` | `/robot_01/camera/image_raw` | `sensor_msgs/msg/Image` |
+| OAK-D RGB | Flatbot agent | `GET /snapshot` | JPEG |
+| OAK-D độ sâu | Flatbot agent | `GET /depth_raw` | PNG 16-bit, đơn vị mm |
+| Thông số camera | Flatbot agent | `GET /depth_meta` | JSON |
+| IMU | `imu_node` | `/robot_01/imu/data` | `sensor_msgs/msg/Imu` |
+| Encoder bánh xe | `wheel_encoders_node` | `/robot_01/joint_states` | `sensor_msgs/msg/JointState` |
+| Pin | `battery_node` | `/robot_01/battery_state` | `sensor_msgs/msg/BatteryState` |
+| LiDAR | `lidar_node` | `/robot_01/scan` | `sensor_msgs/msg/LaserScan` |
 
 ## Khởi động Teach
 
