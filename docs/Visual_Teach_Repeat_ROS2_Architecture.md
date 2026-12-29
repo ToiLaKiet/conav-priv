@@ -16,7 +16,7 @@ Core gồm mapping, localization, subgoal selection, local planning và mission 
 
 | Vai trò MVP | Platform | Tích hợp ban đầu |
 |---|---|---|
-| Teach, `/robot_01` | Flatbot, Jetson Orin Nano, L4T 36.4.3 | OAK-D USB qua DepthAI 3.9.0. Một tiến trình mở camera và publish ảnh. Adapter điều khiển Pico qua USB CDC, mở thiết bị theo `/dev/serial/by-id/…`. RPLIDAR C1 có thể xuất `scan` khi cần. |
+| Teach, `/robot_01` | Flatbot, Jetson Orin Nano, L4T 36.4.3 | OAK-D USB qua DepthAI 3.9.0. Một tiến trình mở camera và publish ảnh. Flatbot agent mở kết nối USB CDC đến Pico. `sensors.launch.py` chạy riêng để publish IMU, encoder, pin và scan LiDAR. |
 | Navigate, `/robot_02` | JetBot, Jetson Nano, JetPack 4.5, L4T 32.5.0 | IMX219-160 qua CSI/GStreamer, CosPlace + Bayesian filter, GNM và bộ bám waypoint differential-drive. Kiểm thử môi trường ROS 2 trên Nano cùng camera và runtime inference hiện có trước khi chốt cách cài đặt. |
 
 Các profile trên là hai ví dụ triển khai đầu tiên. Khi thay robot, chọn profile và adapter phù hợp rồi kiểm tra lại góc nhìn camera, khả năng định vị chung map và tính khả thi của waypoint theo động học mới.
@@ -75,7 +75,11 @@ Bảng dùng tên node rút gọn. Ví dụ `Camera` là `camera_node` và `Miss
 | Topic | Kiểu | Publish → Subscribe |
 |---|---|---|
 | `camera/image_raw` | `sensor_msgs/msg/Image` | Camera → Recorder hoặc Localizer + Planner |
-| `joy` | `sensor_msgs/msg/Joy` | Joystick → Teleop |
+| `imu/data` | `sensor_msgs/msg/Imu` | `imu_node` của Flatbot → dữ liệu yaw và gyro Z |
+| `joint_states` | `sensor_msgs/msg/JointState` | `wheel_encoders_node` của Flatbot → góc và vận tốc hai bánh |
+| `battery_state` | `sensor_msgs/msg/BatteryState` | `battery_node` của Flatbot → điện áp, dòng điện và mức pin |
+| `scan` | `sensor_msgs/msg/LaserScan` | `lidar_node` của Flatbot → scan LiDAR 2D |
+| `joy` | `sensor_msgs/msg/Joy` | Gamepad hoặc node bàn phím → Teleop |
 | `cmd_vel/teleop` | `MotionCommand` | Teleop → Safety |
 | `mission/state` | `MissionState` | Mission → Recorder, Localizer, Selector, Planner, Controller, Teleop, Safety |
 | `mapping/status` | `MappingStatus` | Recorder → Mission |
@@ -88,7 +92,7 @@ Bảng dùng tên node rút gọn. Ví dụ `Camera` là `camera_node` và `Miss
 | `cmd_vel` | `geometry_msgs/msg/Twist` | Safety → Driver |
 | `platform/status` | `PlatformStatus` | Driver → Safety, Mission, Diagnostics |
 
-`scan` dùng `sensor_msgs/msg/LaserScan` khi tích hợp LiDAR. Các node có thể xuất `diagnostics` bằng `diagnostic_msgs/msg/DiagnosticArray`. Diagnostics và `rosbag2` phục vụ replay và đo độ trễ.
+[Sơ đồ node và topic Flatbot](flatbot-ros2-nodes.html) mô tả luồng dữ liệu cảm biến và Teach theo mã hiện tại. Các node có thể xuất `diagnostics` bằng `diagnostic_msgs/msg/DiagnosticArray`. Diagnostics và `rosbag2` phục vụ replay và đo độ trễ.
 
 ### Payload tối thiểu
 
@@ -143,7 +147,7 @@ Mission Manager giữ tối đa một session đang chạy trong mỗi namespace
 
 Mỗi package platform sở hữu cấu hình thiết bị. Với Teach, `platform:=<tên>` nạp `launch/teach_camera.launch.py` và cấu hình `config/teach.yaml` nếu có từ `vtr_platform_<tên>`. Dùng `platform:=external` và `camera_topic` để kết nối camera ROS 2 đã chạy. Mission và Recorder dùng chung `map_root`. Profile Navigate dự kiến cung cấp thêm base frame, driver, controller, giới hạn và timeout.
 
-Flatbot hiện hỗ trợ `teleop:=true` qua `teach_drive.launch.py`. Bản Teach này gộp mapping gamepad và kiểm tra điều kiện điều khiển trong `teach_teleop_node`, node duy nhất publish `cmd_vel` trong launch. Flatbot driver chuyển lệnh qua HTTP loopback tới agent hiện có. Agent sở hữu Pico và gửi lệnh USB CDC. Sơ đồ topic tách `cmd_vel/teleop` và Safety là hợp đồng đích khi bổ sung Navigate.
+Flatbot hỗ trợ `teleop:=true` qua `teach_drive.launch.py`. Gamepad là nguồn Joy mặc định. Với `joy_source:=keyboard`, chạy thêm `keyboard_joy_node` ở terminal riêng. `teach_teleop_node` đọc Joy, kiểm tra trạng thái phiên và publish `cmd_vel`. Flatbot driver chuyển lệnh qua HTTP loopback tới agent, rồi agent gửi lệnh qua USB CDC tới Pico. Sơ đồ topic tách `cmd_vel/teleop` và Safety là hợp đồng đích khi bổ sung Navigate.
 
 Ví dụ launch:
 

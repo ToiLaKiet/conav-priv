@@ -39,6 +39,8 @@ Với OAK-D trên Flatbot, cài DepthAI bằng tài khoản chạy Teach. Nếu 
 
 ## Đọc cảm biến Flatbot
 
+Xem [sơ đồ node và topic ROS 2 của Flatbot](docs/flatbot-ros2-nodes.html) để lần theo dữ liệu từ phần cứng đến các topic và xem luồng Teach.
+
 Trên Orin, giữ Flatbot agent chạy, nạp ROS 2 và bản build mới rồi khởi động bốn node cảm biến. Launch này chạy độc lập với Teach và có thể chạy song song với Teach.
 
 ```bash
