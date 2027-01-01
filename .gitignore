@@ -6,3 +6,5 @@
 __pycache__/
 skills-lock.json
 .agents
+*.pt
+*.pth

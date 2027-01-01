@@ -1,5 +1,5 @@
 import numpy as np
-
+from feature_extractor import FeatureExtractor
 
 DEFAULT_W_L = -1
 DEFAULT_W_U = 2

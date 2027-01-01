@@ -31,16 +31,16 @@ class Localizer(Node):
         self.motion_w_l = self.declare_parameter("motion_w_l", DEFAULT_W_L).value
         self.motion_w_u = self.declare_parameter("motion_w_u", DEFAULT_W_U).value
         self.measurement_delta = self.declare_parameter("measurement_delta", DEFAULT_DELTA).value
-        self.interval_ns = self.duration_parameter("observation_interval_s", 0.25)
-        self.camera_timeout_ns = self.duration_parameter("camera_timeout_s", 1.5)
-        self.mission_timeout_ns = self.duration_parameter("mission_timeout_s", 1.5)
+        self.route_filter = None
+        self.feature_extractor = FeatureExtractor()
+        self.reference_images = []
         if not 0.0 < self.min_confidence <= 1.0:
             raise ValueError("min_confidence must be in (0, 1].")
         
-        self.feature_extractor = FeatureExtractor()
+        self.interval_ns = self.duration_parameter("observation_interval_s", 0.25)
+        self.camera_timeout_ns = self.duration_parameter("camera_timeout_s", 1.5)
+        self.mission_timeout_ns = self.duration_parameter("mission_timeout_s", 1.5)
         self.session = None
-        self.reference_images = []
-        self.route_filter = None
         self.last_header = None
         self.started_ns = 0
         self.map_loaded_ns = 0
