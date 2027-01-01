@@ -6,6 +6,10 @@ Ghi tuyến trên Orin bằng Teach và xuất map ảnh cho Patrol JetBot. [Thi
 
 ## Pha Teach
 
+![Luồng ROS 2 của Teach trên Flatbot. Camera cấp ảnh cho Map Recorder, Mission Manager điều phối phiên, và Teleop gửi lệnh lái từ Joy tới driver.](docs/ros2-teach.svg)
+
+Topic và service trong sơ đồ dùng tên tương đối dưới `/robot_01`. Luồng lái bật bằng `teleop:=true`. Khi dùng camera ROS 2 có sẵn, `camera_topic` thay cho `camera/image_raw` ở đầu vào của `map_recorder_node`.
+
 ### 1. Nạp môi trường
 
 <details>
@@ -142,10 +146,16 @@ ros2 run vtr_mapping export_patrol_topomap \
 | Pin | `battery_node` | `/robot_01/battery_state` | `sensor_msgs/msg/BatteryState` |
 | LiDAR | `lidar_node` | `/robot_01/scan` | `sensor_msgs/msg/LaserScan` |
 
+[Sơ đồ node và topic cảm biến Flatbot](docs/flatbot-ros2-nodes.html#sensor-heading)
+
 </details>
 
 ## Pha Navigate
 
 Pha Navigate chưa có luồng hoàn chỉnh để chạy robot.
+
+![Luồng ROS 2 của Localizer. Node nhận ảnh và snapshot Teach, có thể theo dõi trạng thái phiên, rồi phát localization/estimate và localization/belief.](docs/ros2-localization.svg)
+
+`localization.launch.py` mặc định dùng namespace `/robot_02`. Nguồn camera chạy riêng và có thể remap qua `camera_topic`. Localizer đọc bản sao snapshot Teach trên máy Navigate. Nếu để trống `map_id`, node chờ `mission/state` ở chế độ `REPEAT`.
 
 `localizer_node` đọc snapshot Teach và khai báo hai topic `localization/estimate` và `localization/belief`. Hàm `observation_distances()` để `pass` cho phương pháp định vị sau này. Khi được triển khai, hàm trả một khoảng cách L2 embedding cho mỗi ảnh tham chiếu theo thứ tự `node_id`. Bayesian filter hiệu chỉnh λ₁ từ quan sát đầu tiên có đủ độ phân tán rồi đổi khoảng cách thành likelihood. Trong lúc chờ phương pháp định vị, node báo `INITIALIZING` khi nhận ảnh và gửi belief rỗng.

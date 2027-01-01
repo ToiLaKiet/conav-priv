@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="984" height="352" viewBox="0 0 984 352" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ros2-localization-title ros2-localization-desc" id="ros2-localization-root">
+  <title id="ros2-localization-title">Node và topic ROS 2 của Localizer</title>
+  <desc id="ros2-localization-desc">Localizer nhận ảnh camera, đọc snapshot Teach và nhận trạng thái phiên nếu không truyền map_id, rồi phát estimate và belief.</desc>
+  <defs>
+      <style>#ros2-localization-root .graph-heading, #ros2-localization-root .graph-name, #ros2-localization-root .graph-detail { font-family: Geist, system-ui, sans-serif; }
+      #ros2-localization-root .graph-heading, #ros2-localization-root .graph-name { fill: #1a2744; font-weight: 600; }
+      #ros2-localization-root .graph-heading { font-size: 22px; }
+      #ros2-localization-root .graph-name { font-size: 17px; }
+      #ros2-localization-root .graph-detail { fill: #3d4f72; font-size: 13px; }
+      #ros2-localization-root .graph-topic, #ros2-localization-root .graph-code { font-family: "Geist Mono", ui-monospace, monospace; }
+      #ros2-localization-root .graph-topic { fill: #1a2744; font-size: 13px; }
+      #ros2-localization-root .graph-code { fill: #3d4f72; font-size: 11.5px; }</style>
+    <marker id="ros2-localization-ros2-localization-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M 0 0 L 8 3 L 0 6 Z" fill="#3d4f72"/>
+    </marker>
+  </defs>
+  <rect width="984" height="352" rx="8" fill="#f4f7fb"/>
+  <path d="M 24 60 H 960" stroke="#b7c3d4"/>
+  <text x="24" y="40" class="graph-heading">Navigate · /robot_02</text>
+  <text x="960" y="40" text-anchor="end" class="graph-detail">localization.launch.py</text>
+
+  <g fill="none" stroke="#3d4f72" stroke-width="1.5">
+    <path d="M 224 124 H 376" marker-end="url(#ros2-localization-ros2-localization-arrow)"/>
+    <path d="M 224 200 H 376" marker-end="url(#ros2-localization-ros2-localization-arrow)"/>
+    <path d="M 224 276 H 376" stroke-dasharray="5 4" marker-end="url(#ros2-localization-ros2-localization-arrow)"/>
+    <path d="M 600 149 H 752" marker-end="url(#ros2-localization-ros2-localization-arrow)"/>
+    <path d="M 600 251 H 752" marker-end="url(#ros2-localization-ros2-localization-arrow)"/>
+  </g>
+  <g fill="#f4f7fb">
+    <rect x="231" y="98" width="138" height="18" rx="2"/>
+  </g>
+  <text x="300" y="111" text-anchor="middle" class="graph-topic">camera/image_raw</text>
+
+  <g>
+    <rect x="24" y="92" width="200" height="64" rx="6" fill="#ffffff" stroke="#b7c3d4"/>
+    <text x="40" y="120" class="graph-name">Nguồn camera ROS 2</text>
+    <text x="40" y="141" class="graph-detail">Publisher chạy riêng</text>
+  </g>
+  <g>
+    <rect x="24" y="168" width="200" height="64" rx="6" fill="#e8eef5" stroke="#b7c3d4"/>
+    <text x="40" y="196" class="graph-name">Snapshot Teach</text>
+    <text x="40" y="217" class="graph-detail">Bản sao trên máy Navigate</text>
+  </g>
+  <g>
+    <rect x="24" y="244" width="200" height="64" rx="6" fill="#e8eef5" stroke="#b7c3d4"/>
+    <text x="40" y="272" class="graph-topic">mission/state</text>
+    <text x="40" y="293" class="graph-detail">REPEAT · map_id trống</text>
+  </g>
+  <g>
+    <rect x="376" y="100" width="224" height="200" rx="6" fill="#e3edf9" stroke="#1b4f9c"/>
+    <text x="392" y="195" class="graph-name">localizer_node</text>
+    <text x="392" y="221" class="graph-detail">Đọc map và xử lý ảnh</text>
+  </g>
+  <g>
+    <rect x="752" y="116" width="208" height="68" rx="6" fill="#e8eef5" stroke="#b7c3d4"/>
+    <text x="768" y="145" class="graph-topic">localization/estimate</text>
+    <text x="768" y="167" class="graph-detail">Trạng thái và node ước lượng</text>
+  </g>
+  <g>
+    <rect x="752" y="216" width="208" height="68" rx="6" fill="#e8eef5" stroke="#b7c3d4"/>
+    <text x="768" y="245" class="graph-topic">localization/belief</text>
+    <text x="768" y="267" class="graph-detail">Xác suất theo node</text>
+  </g>
+</svg>

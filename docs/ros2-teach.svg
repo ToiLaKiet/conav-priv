@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="984" height="476" viewBox="0 0 984 476" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ros2-teach-title ros2-teach-desc" id="ros2-teach-root">
+  <title id="ros2-teach-title">Node và topic ROS 2 trong pha Teach</title>
+  <desc id="ros2-teach-desc">Camera gửi ảnh cho Map Recorder để lưu snapshot, Mission Manager điều phối phiên và Teleop dùng Joy cùng trạng thái phiên để gửi lệnh lái cho driver.</desc>
+  <defs>
+      <style>#ros2-teach-root .graph-heading, #ros2-teach-root .graph-name, #ros2-teach-root .graph-detail { font-family: Geist, system-ui, sans-serif; }
+      #ros2-teach-root .graph-heading, #ros2-teach-root .graph-name { fill: #1a2744; font-weight: 600; }
+      #ros2-teach-root .graph-heading { font-size: 22px; }
+      #ros2-teach-root .graph-name { font-size: 17px; }
+      #ros2-teach-root .graph-detail { fill: #3d4f72; font-size: 13px; }
+      #ros2-teach-root .graph-topic, #ros2-teach-root .graph-code { font-family: "Geist Mono", ui-monospace, monospace; }
+      #ros2-teach-root .graph-topic { fill: #1a2744; font-size: 13px; }
+      #ros2-teach-root .graph-code { fill: #3d4f72; font-size: 11.5px; }</style>
+    <marker id="ros2-teach-ros2-teach-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <path d="M 0 0 L 8 3 L 0 6 Z" fill="#3d4f72"/>
+    </marker>
+  </defs>
+  <rect width="984" height="476" rx="8" fill="#f4f7fb"/>
+  <path d="M 24 60 H 960" stroke="#b7c3d4"/>
+  <text x="24" y="40" class="graph-heading">Teach · /robot_01</text>
+  <text x="960" y="40" text-anchor="end" class="graph-detail">platform:=flatbot · teleop:=true</text>
+
+  <!-- Publishers on the tail side, subscribers on the arrowhead side. -->
+  <g fill="none" stroke="#3d4f72" stroke-width="1.5">
+    <path d="M 224 136 H 376" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 752 117 H 600" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 600 155 H 752" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 376 176 H 296 Q 288 176 288 184 V 240 Q 288 248 280 248 H 224" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 488 192 V 288 Q 488 296 480 296 H 461 Q 453 296 453 304 V 336" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 856 192 V 240 Q 856 248 848 248 H 533 Q 525 248 525 256 V 336" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 224 392 H 376" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 600 373 H 752" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+    <path d="M 752 411 H 600" marker-end="url(#ros2-teach-ros2-teach-arrow)"/>
+  </g>
+  <g fill="#f4f7fb">
+    <rect x="231" y="110" width="138" height="18" rx="2"/>
+    <rect x="618" y="91" width="116" height="18" rx="2"/>
+    <rect x="615" y="129" width="122" height="18" rx="2"/>
+    <rect x="358" y="245" width="122" height="18" rx="2"/>
+    <rect x="632" y="222" width="116" height="18" rx="2"/>
+    <rect x="277" y="366" width="46" height="18" rx="2"/>
+    <rect x="640" y="347" width="72" height="18" rx="2"/>
+    <rect x="610" y="385" width="132" height="18" rx="2"/>
+  </g>
+  <g text-anchor="middle" class="graph-topic">
+    <text x="300" y="123">camera/image_raw</text>
+    <text x="676" y="104">mission/state</text>
+    <text x="676" y="142">mapping/status</text>
+    <text x="419" y="258">mapping/status</text>
+    <text x="690" y="235">mission/state</text>
+    <text x="300" y="379">joy</text>
+    <text x="676" y="360">cmd_vel</text>
+    <text x="676" y="398">platform/status</text>
+  </g>
+
+  <g>
+    <rect x="24" y="96" width="200" height="80" rx="6" fill="#ffffff" stroke="#b7c3d4"/>
+    <text x="40" y="128" class="graph-name">camera_node</text>
+    <text x="40" y="152" class="graph-detail">OAK-D · DepthAI</text>
+  </g>
+  <g>
+    <rect x="376" y="80" width="224" height="112" rx="6" fill="#e3edf9" stroke="#1b4f9c"/>
+    <text x="392" y="130" class="graph-name">map_recorder_node</text>
+    <text x="392" y="154" class="graph-detail">Ghi ảnh theo tuyến</text>
+  </g>
+  <g>
+    <rect x="752" y="80" width="208" height="112" rx="6" fill="#ffffff" stroke="#b7c3d4"/>
+    <text x="768" y="114" class="graph-name" style="font-size: 15px">mission_manager_node</text>
+    <text x="768" y="138" class="graph-detail">Service ROS 2</text>
+    <text x="768" y="158" class="graph-code">teach/start · teach/stop</text>
+    <text x="768" y="176" class="graph-code">mission/stop</text>
+  </g>
+  <g>
+    <rect x="24" y="216" width="200" height="64" rx="6" fill="#e8eef5" stroke="#b7c3d4"/>
+    <text x="40" y="244" class="graph-name">Snapshot Teach</text>
+    <text x="40" y="264" class="graph-detail">Manifest và ảnh JPEG</text>
+  </g>
+  <g>
+    <rect x="24" y="344" width="200" height="96" rx="6" fill="#ffffff" stroke="#b7c3d4"/>
+    <text x="40" y="375" class="graph-name">Nguồn Joy</text>
+    <text x="40" y="399" class="graph-code">keyboard_joy_node</text>
+    <text x="40" y="420" class="graph-code">hoặc joy_node</text>
+  </g>
+  <g>
+    <rect x="376" y="336" width="224" height="112" rx="6" fill="#e3edf9" stroke="#1b4f9c"/>
+    <text x="392" y="385" class="graph-name">teach_teleop_node</text>
+    <text x="392" y="409" class="graph-detail">Lái khi đang ghi tuyến</text>
+  </g>
+  <g>
+    <rect x="752" y="336" width="208" height="112" rx="6" fill="#ffffff" stroke="#b7c3d4"/>
+    <text x="768" y="385" class="graph-name">robot_driver_node</text>
+    <text x="768" y="409" class="graph-detail">Điều khiển Flatbot qua agent</text>
+  </g>
+</svg>
