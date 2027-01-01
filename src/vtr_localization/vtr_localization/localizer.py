@@ -5,6 +5,7 @@ from uuid import uuid4
 import cv2
 import rclpy
 import yaml
+from feature_extractor import FeatureExtractor
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
@@ -35,7 +36,8 @@ class Localizer(Node):
         self.mission_timeout_ns = self.duration_parameter("mission_timeout_s", 1.5)
         if not 0.0 < self.min_confidence <= 1.0:
             raise ValueError("min_confidence must be in (0, 1].")
-
+        
+        self.feature_extractor = FeatureExtractor()
         self.session = None
         self.reference_images = []
         self.route_filter = None
@@ -113,6 +115,7 @@ class Localizer(Node):
             self.session = None
             self.reference_images = []
             self.route_filter = None
+            self.feature_extractor = None
 
     def observation_distances(self, image):
         """Compute an L2 embedding distance from the camera image to each map image.
@@ -120,6 +123,7 @@ class Localizer(Node):
         Return distances in self.reference_images order, which matches node ID
         order. Return None while the place recognition method is unavailable.
         """
+        feature = self.feature_extractor.extract_features(image)
         pass
 
     def on_image(self, message):

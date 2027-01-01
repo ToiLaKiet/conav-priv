@@ -4,3 +4,5 @@
 /log/
 /.docker-build/
 __pycache__/
+skills-lock.json
+.agents
