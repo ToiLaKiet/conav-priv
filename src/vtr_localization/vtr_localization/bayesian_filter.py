@@ -48,6 +48,9 @@ class BayesianRouteFilter:
         Each source node divides its probability equally among the nodes in
         its transition window. Clip the window at route boundaries before
         dividing. Return the predicted prior in node order.
+        
+        Input : The current posterior probabilities over the nodes of the route.
+        Output : The predicted weighted prior probabilities over the nodes of the route ( calculated by getting summed from the probabilities of the nodes in the transition window / motion model).
         """
         mass_per_destination = self.probabilities / self.transition_counts
         prior = np.zeros_like(self.probabilities)

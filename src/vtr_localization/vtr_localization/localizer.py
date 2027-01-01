@@ -120,12 +120,13 @@ class Localizer(Node):
             self.route_filter = None
             self.feature_extractor = None
 
-    def observation_distances(self, image):
+    def observation_distances(self, message):
         """Compute an L2 embedding distance from the camera image to each map image.
 
         Return distances in self.reference_images order, which matches node ID
         order. Return None while the place recognition method is unavailable.
         """
+        image = message.image
         feature = self.feature_extractor.extract_features(image)
         pass
 
