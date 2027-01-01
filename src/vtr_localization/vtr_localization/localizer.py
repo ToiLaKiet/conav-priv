@@ -32,7 +32,9 @@ class Localizer(Node):
         self.motion_w_u = self.declare_parameter("motion_w_u", DEFAULT_W_U).value
         self.measurement_delta = self.declare_parameter("measurement_delta", DEFAULT_DELTA).value
         self.route_filter = None
-        self.feature_extractor = FeatureExtractor()
+        self.teacher = None
+        self.student = None
+        self.map = None
         self.reference_images = []
         if not 0.0 < self.min_confidence <= 1.0:
             raise ValueError("min_confidence must be in (0, 1].")
@@ -94,6 +96,7 @@ class Localizer(Node):
         try:
             path = snapshot_path(self.map_root, map_id, map_version)
             images = validate_snapshot(path, (map_id, map_version))
+            print(f"Loaded {len(images)} reference images from map {map_id}/{map_version}.")
             self.route_filter = BayesianRouteFilter(
                 len(images), self.motion_w_l, self.motion_w_u, delta=self.measurement_delta,
             )
